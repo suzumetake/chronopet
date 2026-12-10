@@ -92,7 +92,7 @@ async function loadPet(){
 }
 async function savePet(){
   const { error } = await sb.from("user_pet").update({pet_state:pet, updated_at:new Date().toISOString()}).eq("user_id", user.id);
-  if(error) throw error;
+  if(error) status("保存エラー：" + error.message);
 }
 function levelUp(){
   let need = pet.level * 100, leveled = false;
@@ -126,7 +126,7 @@ async function start(){
   $("authCard").classList.toggle("hidden", !!user); $("app").classList.toggle("hidden", !user);
   if(user){ try{ await loadPet(); render(); }catch(e){ status("読み込みエラー：" + e.message); } }
 }
-$("signUp").onclick = async () => { authMsg("登録しています…"); const { error } = await sb.auth.signUp({email:$("email").value.trim(), password:$("password").value}); authMsg(error ? error.message : "登録しました。確認メールが届いたらリンクを開いてからログインしてください。"); };
+$("signUp").onclick = async () => { authMsg("登録しています…"); const { data, error } = await sb.auth.signUp({email:$("email").value.trim(), password:$("password").value}); if(error) authMsg(error.message); else if(data.session){ authMsg(""); start(); } else authMsg("登録しました。確認メールが届いたらリンクを開いてからログインしてください。"); };
 $("signIn").onclick = async () => { authMsg("ログインしています…"); const { error } = await sb.auth.signInWithPassword({email:$("email").value.trim(), password:$("password").value}); if(error) authMsg(error.message); else start(); };
 $("signOut").onclick = async () => { await sb.auth.signOut(); location.reload(); };
 $("feed").onclick = () => gain(10, 2, "うれしい");
