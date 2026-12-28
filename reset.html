@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>パスワード設定 - CHRONO</title>
+<style>
+  body{font-family:sans-serif;background:#17171f;color:#eee;margin:0;padding:24px}
+  .card{max-width:420px;margin:40px auto;background:#0f0f18;border:1px solid #333;border-radius:12px;padding:20px}
+  h1{font-size:18px;margin:0 0 12px}
+  p{font-size:14px;line-height:1.6}
+  input{width:100%;box-sizing:border-box;background:#17171f;color:#eee;border:1px solid #444;border-radius:10px;padding:11px;margin:8px 0}
+  button{width:100%;background:#6c5ce7;color:#fff;border:none;border-radius:10px;padding:12px;font-size:15px;margin-top:8px}
+  button:disabled{opacity:.4}
+  #msg{margin-top:14px;font-size:14px;line-height:1.6}
+  .ok{color:#7be495}.ng{color:#ff8a8a}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>新しいパスワードの設定</h1>
+  <p id="status">ログイン状態を確認しています…</p>
+  <div id="form" style="display:none">
+    <p>ログイン中：<span id="email"></span></p>
+    <label>新しいパスワード（6文字以上）</label>
+    <input type="password" id="pw" autocomplete="new-password">
+    <label>確認のためもう一度</label>
+    <input type="password" id="pw2" autocomplete="new-password">
+    <button id="btn">このパスワードに設定する</button>
+  </div>
+  <p id="msg"></p>
+</div>
+<script type="module">
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+const SUPABASE_URL = "https://mtiuefiewzberyzeqqtb.supabase.co";
+const SUPABASE_KEY = "sb_publishable_RZaw6PZp3EEqG1VzvwQM-A_l2PFmzMM";
+const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
+const statusEl = document.getElementById("status");
+const formEl = document.getElementById("form");
+const msgEl = document.getElementById("msg");
+const { data } = await sb.auth.getSession();
+if (data.session) {
+  statusEl.textContent = "ログイン状態が確認できました。";
+  document.getElementById("email").textContent = data.session.user.email;
+  formEl.style.display = "block";
+} else {
+  statusEl.textContent = "ログイン状態が見つかりませんでした。先にCHRONOアプリでログインしてから、このページを開いてください。";
+}
+document.getElementById("btn").addEventListener("click", async () => {
+  const pw = document.getElementById("pw").value;
+  const pw2 = document.getElementById("pw2").value;
+  msgEl.textContent = ""; msgEl.className = "";
+  if (pw.length < 6) { msgEl.textContent = "パスワードは6文字以上にしてください。"; msgEl.className = "ng"; return; }
+  if (pw !== pw2) { msgEl.textContent = "2つのパスワードが一致しません。"; msgEl.className = "ng"; return; }
+  const btn = document.getElementById("btn");
+  btn.disabled = true; btn.textContent = "設定しています…";
+  const { error } = await sb.auth.updateUser({ password: pw });
+  if (error) {
+    msgEl.textContent = "設定できませんでした：" + error.message; msgEl.className = "ng";
+    btn.disabled = false; btn.textContent = "このパスワードに設定する";
+  } else {
+    msgEl.textContent = "パスワードを設定しました。このページは閉じて大丈夫です。"; msgEl.className = "ok";
+    formEl.style.display = "none";
+  }
+});
+</script>
+</body>
+</html>
